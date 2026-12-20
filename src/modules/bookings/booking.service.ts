@@ -1,0 +1,139 @@
+import { pool } from '../../db';
+import AppError from '../../utils/AppError';
+import type { IBooking } from './booking.interface';
+
+const createBookingIntoDB = async (payload: IBooking, userId: number) => {
+   const { event_id, tickets_booked } = payload;
+
+   const eventResult = await pool.query('SELECT * FROM events WHERE id = $1', [event_id]);
+   const event = eventResult.rows[0];
+
+   if (!event) {
+      throw new AppError(404, 'Event not found');
+   }
+
+   if (event.organizer_id === userId) {
+      throw new AppError(403, 'Organizers cannot book tickets for their own events');
+   }
+
+   if (new Date(event.date) < new Date()) {
+      throw new AppError(400, 'Cannot book tickets for an event that has already passed');
+   }
+
+   if (event.available_seats < tickets_booked) {
+      throw new AppError(400, 'Insufficient available seats for this event');
+   }
+
+   const totalPrice = (Number(event.price) * tickets_booked).toFixed(2);
+
+   await pool.query(
+      `
+      UPDATE events
+      SET available_seats = available_seats - $1, updated_at = NOW()
+      WHERE id = $2
+      `,
+      [tickets_booked, event_id],
+   );
+
+   const result = await pool.query(
+      `
+      INSERT INTO bookings (event_id, attendee_id, tickets_booked, total_price)
+      VALUES ($1, $2, $3, $4)
+      RETURNING *
+      `,
+      [event_id, userId, tickets_booked, totalPrice],
+   );
+
+   return result.rows[0];
+};
+
+const getMyBookingsFromDB = async (userId: number) => {
+   const result = await pool.query(
+      `
+      SELECT
+         bookings.id,
+         bookings.tickets_booked,
+         bookings.total_price,
+         bookings.status,
+         bookings.created_at,
+         events.id AS event_id,
+         events.title,
+         events.date,
+         events.location
+      FROM bookings
+      JOIN events ON events.id = bookings.event_id
+      WHERE bookings.attendee_id = $1
+      ORDER BY bookings.created_at DESC
+      `,
+      [userId],
+   );
+
+   const bookings = result.rows.map((row) => {
+      return {
+         id: row.id,
+         event: {
+            id: row.event_id,
+            title: row.title,
+            date: row.date,
+            location: row.location,
+         },
+         tickets_booked: row.tickets_booked,
+         total_price: row.total_price,
+         status: row.status,
+         created_at: row.created_at,
+      };
+   });
+
+   return bookings;
+};
+
+const cancelBookingIntoDB = async (id: number, userId: number) => {
+   const bookingResult = await pool.query('SELECT * FROM bookings WHERE id = $1', [id]);
+   const booking = bookingResult.rows[0];
+
+   if (!booking) {
+      throw new AppError(404, 'Booking not found');
+   }
+
+   if (booking.attendee_id !== userId) {
+      throw new AppError(403, 'You can only cancel your own bookings');
+   }
+
+   if (booking.status === 'cancelled') {
+      throw new AppError(409, 'Booking is already cancelled');
+   }
+
+   const eventResult = await pool.query('SELECT * FROM events WHERE id = $1', [booking.event_id]);
+   const event = eventResult.rows[0];
+
+   if (new Date(event.date) < new Date()) {
+      throw new AppError(400, 'Cannot cancel a booking after the event has started');
+   }
+
+   const result = await pool.query(
+      `
+      UPDATE bookings
+      SET status = 'cancelled', updated_at = NOW()
+      WHERE id = $1
+      RETURNING *
+      `,
+      [id],
+   );
+
+   await pool.query(
+      `
+      UPDATE events
+      SET available_seats = available_seats + $1, updated_at = NOW()
+      WHERE id = $2
+      `,
+      [booking.tickets_booked, booking.event_id],
+   );
+
+   return result.rows[0];
+};
+
+export const bookingService = {
+   createBookingIntoDB,
+   getMyBookingsFromDB,
+   cancelBookingIntoDB,
+};
