@@ -3,7 +3,9 @@
 A modular backend for an **Event & Ticket Booking Platform**. Organizers publish community events, attendees browse and book tickets against a live seat inventory, and every booking is priced and validated automatically.
 
 - **Live API:** `https://<your-deployment-url>`
-- **Interview video:** `https://<your-video-link>`
+- **GitHub repository:** https://github.com/RahatRezwan/eventhive-api
+- **Interview video 1:** https://drive.google.com/file/d/1ckk-Yc6TlCzkxOjlbgv2JhggfmEdphD3/view?usp=sharing
+- **Interview video 2:** https://drive.google.com/file/d/1Jqum2NNZl_aI5hA2XNwqb4WZVYgyXeQT/view?usp=sharing
 
 ---
 
@@ -66,7 +68,7 @@ Each module also has its own `*.validation.ts` (Zod schemas) and `*.interface.ts
 ### Installation
 
 ```bash
-git clone https://github.com/<your-username>/eventhive-api.git
+git clone https://github.com/RahatRezwan/eventhive-api.git
 cd eventhive-api
 npm install
 cp .env.example .env
