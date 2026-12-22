@@ -2,7 +2,7 @@
 
 A modular backend for an **Event & Ticket Booking Platform**. Organizers publish community events, attendees browse and book tickets against a live seat inventory, and every booking is priced and validated automatically.
 
-- **Live API:** `https://<your-deployment-url>`
+- **Live API:** https://eventhive-api-umber.vercel.app
 - **GitHub repository:** https://github.com/RahatRezwan/eventhive-api
 - **Interview video 1:** https://drive.google.com/file/d/1ckk-Yc6TlCzkxOjlbgv2JhggfmEdphD3/view?usp=sharing
 - **Interview video 2:** https://drive.google.com/file/d/1Jqum2NNZl_aI5hA2XNwqb4WZVYgyXeQT/view?usp=sharing
@@ -96,7 +96,8 @@ JWT_EXPIRES_IN=7d
 | Command | Description |
 | :--- | :--- |
 | `npm run dev` | Start the server in watch mode |
-| `npm start` | Start the server (used in production) |
+| `npm run build` | Compile TypeScript into `dist/` |
+| `npm start` | Run the compiled server from `dist/` |
 | `npm run typecheck` | Run the TypeScript compiler without emitting files |
 
 ---
@@ -498,5 +499,5 @@ Every error uses the same shape:
 
 ## Deployment
 
-- **API:** Render web service. Build command: `npm install`. Start command: `npm start`.
-- **Database:** NeonDB PostgreSQL. Set `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN` and `PORT` in the Render environment.
+- **API:** Vercel, configured by `vercel.json` (runs `src/server.ts` with `@vercel/node`).
+- **Database:** NeonDB PostgreSQL. Set `DATABASE_URL`, `JWT_SECRET` and `JWT_EXPIRES_IN` in the Vercel project's environment variables.
